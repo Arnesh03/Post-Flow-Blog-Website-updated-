@@ -78,15 +78,37 @@
 // };
 
 // export default CreatePost;
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
 const CreatePost = () => {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [category, setCategory] = useState('General');
   const [image, setImage] = useState(null);
+  const [categories, setCategories] = useState(['General', 'Technology', 'Lifestyle', 'Travel', 'Food', 'Sports', 'Entertainment', 'Education']);
+  const [loadingCategories, setLoadingCategories] = useState(true);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Fetch all available categories from backend
+    setLoadingCategories(true);
+    api.get('/posts/categories')
+      .then(response => {
+        if (response.data && response.data.length > 0) {
+          // Sort categories alphabetically
+          const sortedCategories = [...response.data].sort();
+          setCategories(sortedCategories);
+        }
+        setLoadingCategories(false);
+      })
+      .catch(error => {
+        console.error('Error fetching categories:', error);
+        // Keep default categories if API fails
+        setLoadingCategories(false);
+      });
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -99,6 +121,7 @@ const CreatePost = () => {
     const formData = new FormData();
     formData.append('title', title);
     formData.append('content', content);
+    formData.append('category', category);
     if (image) {
       formData.append('image', image);
     }
@@ -139,6 +162,30 @@ const CreatePost = () => {
             onChange={e => setContent(e.target.value)}
             className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 h-40"
           />
+        </div>
+        <div>
+          <label htmlFor="category" className="block text-sm font-medium text-gray-700">
+            Category <span className="text-gray-500 text-xs">({categories.length} available)</span>
+          </label>
+          {loadingCategories ? (
+            <div className="mt-1 w-full p-2 border border-gray-300 rounded-md bg-gray-50 text-gray-500">
+              Loading categories...
+            </div>
+          ) : (
+            <select
+              id="category"
+              value={category}
+              onChange={e => setCategory(e.target.value)}
+              className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              {categories.map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          )}
+          <p className="mt-1 text-xs text-gray-500">
+            Select a category to organize your post. All categories are available for selection.
+          </p>
         </div>
         <div>
           <label htmlFor="image" className="block text-sm font-medium text-gray-700">Upload Image</label>

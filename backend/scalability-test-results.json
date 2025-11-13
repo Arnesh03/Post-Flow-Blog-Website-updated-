@@ -1,0 +1,18 @@
+{
+  "timestamp": "2025-11-12T19:11:45.750Z",
+  "test": "Scalability Load Test - Core Features",
+  "results": {
+    "totalRequests": 2011,
+    "successful": 0,
+    "rateLimited": 2011,
+    "failed": 0,
+    "errors": 0,
+    "avgResponseTime": 20.95,
+    "throughput": 2343.822843822844,
+    "totalTime": 0.858,
+    "cacheHitRate": 0,
+    "p50": 18,
+    "p95": 45,
+    "p99": 50
+  }
+}

@@ -381,22 +381,27 @@ const handleMulterError = (err, req, res, next) => {
   next();
 };
 
+const { postCreationLimiter, commentLimiter } = require('../middleware/rateLimiter');
+const { cacheMiddleware } = require('../middleware/cache');
+
 const router = express.Router();
 
 // Specific routes (must be before /:id route to avoid conflict)
-router.get('/leaderboard', postController.getLeaderboard);
+// Add caching to frequently accessed read-only endpoints for scalability
+router.get('/leaderboard', cacheMiddleware(300), postController.getLeaderboard); // Cache for 5 minutes
+router.get('/categories', cacheMiddleware(600), postController.getCategories); // Cache for 10 minutes
 router.get('/users/me/posts', auth, postController.getUserPosts);
 
 // Post routes
-router.get('/', postController.getPosts);
-router.post('/', auth, upload.single('image'), handleMulterError, postController.createPost);
+router.get('/', cacheMiddleware(60), postController.getPosts); // Cache for 1 minute
+router.post('/', auth, postCreationLimiter, upload.single('image'), handleMulterError, postController.createPost);
 
 // Routes with :id parameter (must be last)
-router.get('/:id', postController.getPost);
+router.get('/:id', cacheMiddleware(300), postController.getPost); // Cache for 5 minutes
+router.get('/:id/comments', cacheMiddleware(60), postController.getComments); // Cache for 1 minute
 router.put('/:id', auth, upload.single('image'), handleMulterError, postController.updatePost);
 router.delete('/:id', auth, postController.deletePost);
 router.post('/:id/upvote', auth, postController.upvotePost);
-router.get('/:id/comments', postController.getComments);
-router.post('/:id/comments', auth, postController.createComment);
+router.post('/:id/comments', auth, commentLimiter, postController.createComment);
 
 module.exports = router;

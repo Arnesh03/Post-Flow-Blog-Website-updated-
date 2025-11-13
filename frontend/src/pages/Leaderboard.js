@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import UpvoteButton from '../components/UpvoteButton';
+import BookmarkButton from '../components/BookmarkButton';
 
 const Leaderboard = () => {
   const [posts, setPosts] = useState([]);
@@ -82,13 +83,20 @@ const Leaderboard = () => {
                     <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full text-white font-bold text-lg">
                       {index + 1}
                     </div>
-                    <div>
-                      <Link
-                        to={`/posts/${post.id}`}
-                        className="text-2xl font-bold text-blue-600 hover:underline"
-                      >
-                        {post.title}
-                      </Link>
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-2 mb-1">
+                        <Link
+                          to={`/posts/${post.id}`}
+                          className="text-2xl font-bold text-blue-600 hover:underline"
+                        >
+                          {post.title}
+                        </Link>
+                        {post.category && (
+                          <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">
+                            {post.category}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-gray-500 text-sm">By {post.username}</p>
                     </div>
                   </div>
@@ -104,7 +112,13 @@ const Leaderboard = () => {
                   <p className="text-gray-700 mb-4 line-clamp-3">{post.content}</p>
 
                   <div className="flex items-center space-x-6">
-                    <UpvoteButton post={post} onUpvoteChange={handleUpvoteChange} />
+                    <div className="flex items-center space-x-2">
+                      <UpvoteButton post={post} onUpvoteChange={handleUpvoteChange} />
+                      <BookmarkButton 
+                        postId={post.id} 
+                        postTitle={post.title}
+                      />
+                    </div>
                     <div className="flex items-center space-x-2 text-gray-600">
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path

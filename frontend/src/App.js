@@ -124,6 +124,7 @@ import CreatePost from './pages/CreatePost';
 import PostDetail from './pages/PostDetail';
 import Profile from './pages/Profile';
 import Leaderboard from './pages/Leaderboard';
+import Bookmarks from './pages/Bookmarks';
 import Navbar from './components/Navbar';
 
 function App() {
@@ -140,6 +141,7 @@ function App() {
             <Route path="/posts/:id" element={<PostDetail />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/bookmarks" element={<Bookmarks />} />
           </Routes>
         </main>
       </div>

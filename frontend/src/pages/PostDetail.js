@@ -407,6 +407,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { AuthContext } from '../context/AuthContext';
 import UpvoteButton from '../components/UpvoteButton';
+import BookmarkButton from '../components/BookmarkButton';
 
 const PostDetail = () => {
   const { id } = useParams();
@@ -416,9 +417,26 @@ const PostDetail = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
+  const [editCategory, setEditCategory] = useState('General');
   const [editImage, setEditImage] = useState(null);
+  const [categories, setCategories] = useState(['General', 'Technology', 'Lifestyle', 'Travel', 'Food', 'Sports', 'Entertainment', 'Education']);
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Fetch all available categories from backend
+    api.get('/posts/categories')
+      .then(response => {
+        if (response.data && response.data.length > 0) {
+          // Sort categories alphabetically
+          const sortedCategories = [...response.data].sort();
+          setCategories(sortedCategories);
+        }
+      })
+      .catch(error => {
+        console.error('Error fetching categories:', error);
+      });
+  }, []);
 
   useEffect(() => {
     api.get(`/posts/${id}`)
@@ -426,6 +444,7 @@ const PostDetail = () => {
         setPost(response.data);
         setEditTitle(response.data.title);
         setEditContent(response.data.content);
+        setEditCategory(response.data.category || 'General');
       })
       .catch(error => console.error('Error fetching post:', error));
 
@@ -465,6 +484,7 @@ const PostDetail = () => {
     const formData = new FormData();
     formData.append('title', editTitle);
     formData.append('content', editContent);
+    formData.append('category', editCategory);
     if (editImage) {
       formData.append('image', editImage);
     }
@@ -525,6 +545,21 @@ const PostDetail = () => {
               />
             </div>
             <div>
+              <label htmlFor="editCategory" className="block text-sm font-medium text-gray-700">
+                Category <span className="text-gray-500 text-xs">({categories.length} available)</span>
+              </label>
+              <select
+                id="editCategory"
+                value={editCategory}
+                onChange={e => setEditCategory(e.target.value)}
+                className="mt-1 w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {categories.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label htmlFor="editImage" className="block text-sm font-medium text-gray-700">Upload New Image</label>
               <input
                 id="editImage"
@@ -553,23 +588,46 @@ const PostDetail = () => {
         </div>
       ) : (
         <div className="bg-white shadow-md rounded-lg p-8 mb-8">
-          <h1 className="text-3xl font-bold mb-2">{post.title}</h1>
+          <div className="flex items-center justify-between mb-2">
+            <h1 className="text-3xl font-bold">{post.title}</h1>
+            {post.category && (
+              <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-semibold">
+                {post.category}
+              </span>
+            )}
+          </div>
           <p className="text-gray-500 text-sm mb-4">By {post.username}</p>
           {post.image && (
             <img
               src={`http://localhost:5001/uploads/${post.image}`}
               alt={post.title}
               className="w-full h-64 object-cover rounded-md mb-4"
+              loading="lazy"
+              crossOrigin="anonymous"
+              onError={(e) => {
+                console.error('Image failed to load:', e.target.src);
+                console.error('Post image field:', post.image);
+                // Don't hide, just log the error
+              }}
+              onLoad={() => {
+                console.log('✅ Image loaded:', post.image);
+              }}
             />
           )}
           <p className="text-gray-700 break-words">{post.content}</p>
           <div className="mt-4 flex items-center space-x-6">
-            <UpvoteButton 
-              post={post} 
-              onUpvoteChange={(updatedPost) => {
-                setPost(updatedPost);
-              }} 
-            />
+            <div className="flex items-center space-x-2">
+              <UpvoteButton 
+                post={post} 
+                onUpvoteChange={(updatedPost) => {
+                  setPost(updatedPost);
+                }} 
+              />
+              <BookmarkButton 
+                postId={post.id} 
+                postTitle={post.title}
+              />
+            </div>
             <div className="flex items-center space-x-2 text-gray-600">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path

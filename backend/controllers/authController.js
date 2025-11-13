@@ -37,6 +37,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../models/db');
+const pool = require('../models/dbPool'); // Connection pool for scalability
 
 exports.register = (req, res) => {
   const { username, password } = req.body;
@@ -60,22 +61,21 @@ exports.register = (req, res) => {
       return res.status(500).json({ msg: 'Error hashing password' });
     }
 
-    db.query(
+    pool.query(
       'INSERT INTO users (username, password) VALUES (?, ?)',
-      [username.trim(), hashedPassword],
-      (err, result) => {
-        if (err) {
-          if (err.code === 'ER_DUP_ENTRY') {
-            return res.status(400).json({ msg: 'Username already exists' });
-          }
-          console.error('Database error:', err);
-          return res.status(500).json({ msg: 'Database error' });
-        }
-
+      [username.trim(), hashedPassword]
+    )
+      .then(([result]) => {
         const token = jwt.sign({ id: result.insertId, username: username.trim() }, process.env.JWT_SECRET, { expiresIn: '1h' });
         res.json({ token });
-      }
-    );
+      })
+      .catch((err) => {
+        if (err.code === 'ER_DUP_ENTRY') {
+          return res.status(400).json({ msg: 'Username already exists' });
+        }
+        console.error('Database error:', err);
+        return res.status(500).json({ msg: 'Database error' });
+      });
   });
 };
 
@@ -87,29 +87,29 @@ exports.login = (req, res) => {
     return res.status(400).json({ msg: 'Username and password are required' });
   }
 
-  db.query('SELECT * FROM users WHERE username = ?', [username.trim()], (err, results) => {
-    if (err) {
-      console.error('Database error:', err);
-      return res.status(500).json({ msg: 'Database error' });
-    }
-
-    if (results.length === 0) {
-      return res.status(400).json({ msg: 'Invalid credentials' });
-    }
-
-    const user = results[0];
-    bcrypt.compare(password, user.password, (err, isMatch) => {
-      if (err) {
-        console.error('Error comparing passwords:', err);
-        return res.status(500).json({ msg: 'Error verifying password' });
-      }
-
-      if (!isMatch) {
+  pool.query('SELECT * FROM users WHERE username = ?', [username.trim()])
+    .then(([results]) => {
+      if (results.length === 0) {
         return res.status(400).json({ msg: 'Invalid credentials' });
       }
 
-      const token = jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, { expiresIn: '1h' });
-      res.json({ token });
+      const user = results[0];
+      bcrypt.compare(password, user.password, (err, isMatch) => {
+        if (err) {
+          console.error('Error comparing passwords:', err);
+          return res.status(500).json({ msg: 'Error verifying password' });
+        }
+
+        if (!isMatch) {
+          return res.status(400).json({ msg: 'Invalid credentials' });
+        }
+
+        const token = jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, { expiresIn: '1h' });
+        res.json({ token });
+      });
+    })
+    .catch((err) => {
+      console.error('Database error:', err);
+      return res.status(500).json({ msg: 'Database error' });
     });
-  });
 };
